@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="数独">
+<title>数独</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+/* VOICE: calm and precise, a newspaper puzzle column you work with a pen
+IDEA: the printed grid of a puzzle page, marked up with a yellow highlighter
+PICTURE: the board itself, as large as the screen allows
+COLOUR and TYPE: paper white / ink black, highlighter yellow, blue pen for your digits, signal red for hints and errors; Archivo
+LAYOUT: portrait stacks title, board, tools, keypad; landscape (iPad, iPhone sideways) puts the tools beside the board */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--thin:#cfcfcf;--cell:#fff;--peer:#f0f0ec;--same:#fff1a8;--sel:#ffdf3d;--user:#1f4fd6;--red:#e4002b;--bad:#ffdce1;--hs:#ffe9ec;--mute:#6a6a6a;--btn:#f1f1ef;--shade:rgba(0,0,0,.45)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e0e0e;--ink:#ececec;--thin:#3a3a3a;--cell:#151515;--peer:#202020;--same:#3d3510;--sel:#715f00;--user:#8eabff;--red:#ff5c70;--bad:#4b111b;--hs:#36161c;--mute:#9a9a9a;--btn:#1f1f1f;--shade:rgba(0,0,0,.65)}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e0e0e;--ink:#ececec;--thin:#3a3a3a;--cell:#151515;--peer:#202020;--same:#3d3510;--sel:#715f00;--user:#8eabff;--red:#ff5c70;--bad:#4b111b;--hs:#36161c;--mute:#9a9a9a;--btn:#1f1f1f;--shade:rgba(0,0,0,.65)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,-apple-system,"PingFang SC","Hiragino Sans GB",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.app{--vw:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));--s:min(var(--vw),max(calc(100dvh - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),300px),680px);--w:max(var(--s),min(var(--vw),440px));display:flex;flex-direction:column;align-items:center;gap:12px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px)}
+.side{display:contents}
+.top{order:0;width:var(--w);display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:5px solid var(--ink);padding-top:8px}
+h1{margin:0;font-size:30px;line-height:1.05;font-weight:800;font-stretch:112%}
+.meta{margin:2px 0 0;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.newb{min-height:44px;padding:0 18px;border-radius:22px;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;flex:none}
+.board{order:1;--f:calc(var(--s) / var(--n));width:var(--s);height:var(--s);flex:none;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:repeat(var(--n),minmax(0,1fr));border:3px solid var(--ink);background:var(--cell)}
+.c{position:relative;display:grid;place-items:center;border-right:1px solid var(--thin);border-bottom:1px solid var(--thin);background:var(--cell);font-size:calc(var(--f) * .56);font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
+.c.br{border-right:2px solid var(--ink)}.c.bb{border-bottom:2px solid var(--ink)}.c.xr{border-right:0}.c.xb{border-bottom:0}
+.c.pe{background:var(--peer)}.c.hs{background:var(--hs)}.c.same{background:var(--same)}.c.sel{background:var(--sel)}
+.c.g{font-weight:750}.c.u{color:var(--user)}.c.bad{color:var(--red);background:var(--bad)}.c.bad.sel{background:var(--sel)}
+.c.hf{outline:3px solid var(--red);outline-offset:-3px;z-index:1;animation:pulse 1.1s ease-in-out 2}
+@keyframes pulse{50%{outline-offset:-7px}}
+@media (prefers-reduced-motion:reduce){.c.hf{animation:none}}
+.nt{position:absolute;inset:1px;display:grid;grid-template-columns:repeat(3,1fr);font-size:calc(var(--f) * .25);font-weight:600;color:var(--mute)}
+.nt i{font-style:normal;display:grid;place-items:center;border-radius:3px}.nt i.on{background:var(--sel);color:var(--ink)}
+.acts{order:3;width:var(--w);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.acts button{min-height:50px;border-radius:12px;background:var(--btn);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;font-weight:600}
+.acts svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.acts button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#hintb{color:var(--red)}
+.pad{order:4;width:var(--w);display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
+.pad button{min-height:60px;border-radius:12px;background:var(--btn);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.pad b{font-size:26px;font-weight:600;color:var(--user)}.pad small{font-size:11px;color:var(--mute)}
+.pad.notes b{font-size:20px;color:var(--mute)}.pad.notes button{outline:2px dashed var(--thin);outline-offset:-4px}
+.pad button.z{opacity:.32}
+.hint{order:2;position:fixed;z-index:10;left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 10px);max-height:46dvh;overflow:auto;background:var(--bg);border:2px solid var(--red);border-radius:16px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.25);-webkit-user-select:text;user-select:text}
+.hint[hidden]{display:none}
+.hh{display:flex;justify-content:space-between;align-items:center}.hh strong{color:var(--red);font-size:17px}
+.hh button{min-height:44px;padding:0 10px;color:var(--mute);font-size:15px}
+.hint ol{margin:4px 0 12px;padding-left:1.3em;font-size:16px;line-height:1.55}.hint li+li{margin-top:6px}
+.hint ol.one{list-style:none;padding-left:0}
+.go{min-height:50px;width:100%;border-radius:14px;background:var(--red);color:#fff;font-weight:700;font-size:17px}
+.ov{position:fixed;inset:0;z-index:20;background:var(--shade);display:grid;place-items:center;padding:16px}
+.ov[hidden],.sheet[hidden]{display:none}
+.sheet{background:var(--bg);border-radius:20px;padding:22px;width:min(420px,100%);display:grid;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.sheet h2{margin:0;font-size:24px;font-weight:800;font-stretch:112%}
+.lab{font-size:13px;color:var(--mute);margin-bottom:-8px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.seg button{min-height:48px;border-radius:12px;background:var(--btn);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.tog input{width:22px;height:22px;accent-color:var(--red);flex:none}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ghost{min-height:48px;border-radius:14px;background:var(--btn);font-weight:600}
+.big{font-size:44px;font-weight:800;font-stretch:112%;line-height:1;margin:0}
+.sheet p{margin:0;color:var(--mute)}
+@media (orientation:landscape) and (min-width:640px){
+ .app{--s:min(calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),calc(100vw - 380px - env(safe-area-inset-left) - env(safe-area-inset-right)),800px);flex-direction:row;align-items:flex-start;justify-content:center;gap:clamp(16px,3vw,40px)}
+ .side{display:flex;flex-direction:column;gap:12px;flex:1 1 0;max-width:380px;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto}
+ .top,.acts,.pad{width:auto}
+ .pad{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .pad button{min-height:min(72px,13dvh)}
+ .hint{position:static;box-shadow:none;max-height:none}
+}
+</style>
+</head>
+<body>
+<main class="app">
+ <div class="board" id="board" role="grid" aria-label="数独棋盘"></div>
+ <div class="side">
+  <header class="top">
+   <div><h1>数独</h1><p class="meta"><span id="info"></span> · <span id="time">00:00</span> · 提示 <span id="hc">0</span></p></div>
+   <button class="newb" id="newb">新游戏</button>
+  </header>
+  <section class="hint" id="hint" hidden aria-live="polite">
+   <div class="hh"><strong>提示</strong><button id="hx">关闭</button></div>
+   <ol id="hl"></ol>
+   <button class="go" id="ha"></button>
+  </section>
+  <div class="acts">
+   <button id="undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>撤销</button>
+   <button id="erase"><svg viewBox="0 0 24 24"><path d="m7 21-4-4L14 6l6 6-9 9z"/><path d="M7 21h13"/></svg>擦除</button>
+   <button id="note" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>笔记</button>
+   <button id="auto"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 10h16M4 15h16M10 4v16M15 4v16"/></svg>候选</button>
+   <button id="hintb"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>提示</button>
+  </div>
+  <div class="pad" id="pad"></div>
+ </div>
+</main>
+<div class="ov" id="ov" hidden>
+ <div class="sheet" id="shNew">
+  <h2>新游戏</h2>
+  <div class="lab">棋盘</div>
+  <div class="seg" id="segN"><button data-n="9">9 × 9</button><button data-n="6">6 × 6</button></div>
+  <div class="lab">难度</div>
+  <div class="seg" id="segD"><button data-dk="easy">简单</button><button data-dk="medium">中等</button><button data-dk="hard">困难</button><button data-dk="expert">专家</button></div>
+  <label class="tog"><input type="checkbox" id="chk">即时纠错：填错的数字立刻变红</label>
+  <button class="go" id="start">开始</button>
+  <div class="row2"><button class="ghost" id="reset">重开本局</button><button class="ghost" id="cancel">继续当前</button></div>
+ </div>
+ <div class="sheet" id="shWin" hidden>
+  <p class="big">完成！</p>
+  <p id="winTxt"></p>
+  <button class="go" id="again">再来一局</button>
+  <button class="ghost" id="change">换棋盘或难度</button>
+ </div>
+</div>
+<script>
+{
+const KEY='sudoku.v1';
+const DIFFS=[{k:'easy',n:'简单',lv:1,m9:36,m6:16},{k:'medium',n:'中等',lv:1,m9:27,m6:12},{k:'hard',n:'困难',lv:2,m9:23,m6:10},{k:'expert',n:'专家',lv:3,m9:17,m6:8}];
+const $=s=>document.querySelector(s);
+let N,BR,BC,ALL,UNITS,PEERS,BASE;
+const pc=m=>{let c=0;while(m){m&=m-1;c++}return c};
+const ds=m=>{const a=[];for(let d=1;d<=N;d++)if(m>>d&1)a.push(d);return a};
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const rc=i=>[Math.floor(i/N),i%N];
+const bx=i=>{const[r,c]=rc(i);return Math.floor(r/BR)*(N/BC)+Math.floor(c/BC)};
+const nm=i=>{const[r,c]=rc(i);return `第${r+1}行第${c+1}列`};
+const un=u=>`第${u.i+1}${u.t}`;
+const rel=(i,p)=>rc(i)[0]==rc(p)[0]?'同一行':rc(i)[1]==rc(p)[1]?'同一列':'同一宫';
+const fmt=t=>`${String(t/60|0).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;
+
+function geo(n){
+ N=n;BR=n==9?3:2;BC=3;ALL=(1<<(N+1))-2;UNITS=[];PEERS=[];BASE=[];
+ const R=[...Array(N).keys()];
+ R.forEach(r=>UNITS.push({t:'行',i:r,c:R.map(c=>r*N+c)}));
+ R.forEach(c=>UNITS.push({t:'列',i:c,c:R.map(r=>r*N+c)}));
+ R.forEach(b=>{const r0=Math.floor(b/(N/BC))*BR,c0=b%(N/BC)*BC,c=[];for(let r=0;r<BR;r++)for(let k=0;k<BC;k++)c.push((r0+r)*N+c0+k);UNITS.push({t:'宫',i:b,c})});
+ for(let i=0;i<N*N;i++){
+  const[r,c]=rc(i),s=new Set([...UNITS[r].c,...UNITS[N+c].c,...UNITS[2*N+bx(i)].c]);s.delete(i);PEERS[i]=[...s];
+  BASE[i]='c'+((c+1)%BC==0&&c<N-1?' br':'')+((r+1)%BR==0&&r<N-1?' bb':'')+(c==N-1?' xr':'')+(r==N-1?' xb':'');
+ }
+}
+const candAt=(v,i)=>{let m=ALL;for(const p of PEERS[i])if(v[p])m&=~(1<<v[p]);return m};
+const candsOf=v=>v.map((x,i)=>x?0:candAt(v,i));
+
+// backtracking: count solutions (up to lim) or build a random full grid
+function search(v,lim,rand){
+ let cnt=0,out=null;
+ const rec=()=>{
+  let b=-1,bm=0,bc=99;
+  for(let i=0;i<v.length;i++)if(!v[i]){const m=candAt(v,i),c=pc(m);if(c<bc){bc=c;b=i;bm=m;if(c<2)break}}
+  if(b<0){cnt++;if(!out)out=v.slice();return}
+  if(!bc)return;
+  const L=ds(bm);if(rand)shuf(L);
+  for(const d of L){v[b]=d;rec();if(cnt>=lim){v[b]=0;return}}
+  v[b]=0;
+ };
+ rec();return{cnt,out};
+}
+
+// human-style logic: returns a placement {cell,d} or an elimination {el,hs,txt}
+function findStep(v,cd,lv){
+ const hid=u=>{for(let d=1;d<=N;d++){if(u.c.some(i=>v[i]==d))continue;const p=u.c.filter(i=>cd[i]>>d&1);if(p.length==1)return{k:'h',u,d,cell:p[0]}}};
+ for(const u of UNITS.slice(2*N)){const s=hid(u);if(s)return s}
+ for(let i=0;i<N*N;i++)if(!v[i]&&pc(cd[i])==1)return{k:'n',d:ds(cd[i])[0],cell:i};
+ for(const u of UNITS.slice(0,2*N)){const s=hid(u);if(s)return s}
+ if(lv<2)return null;
+ for(const u of UNITS)for(let d=1;d<=N;d++){
+  const b=1<<d,p=u.c.filter(i=>!v[i]&&cd[i]&b);if(p.length<2)continue;
+  const tg=[];
+  if(u.t=='宫'){const rs=new Set(p.map(i=>rc(i)[0])),cs=new Set(p.map(i=>rc(i)[1]));if(rs.size==1)tg.push(UNITS[[...rs][0]]);if(cs.size==1)tg.push(UNITS[N+[...cs][0]])}
+  else{const bs=new Set(p.map(bx));if(bs.size==1)tg.push(UNITS[2*N+[...bs][0]])}
+  for(const t of tg){
+   const el=t.c.filter(i=>!u.c.includes(i)&&!v[i]&&cd[i]&b);
+   if(el.length)return{el:el.map(i=>[i,b]),hs:p,txt:u.t=='宫'
+    ?`区块排除：${un(u)}里，${d} 只可能出现在${un(t)}的高亮格中，所以${un(t)}在这个宫以外的格子都不能是 ${d}。`
+    :`区块排除：${un(u)}里，${d} 只可能出现在${un(t)}的高亮格中，所以${un(t)}的其他格子都不能是 ${d}。`};
+  }
+ }
+ for(const u of UNITS){
+  const e=u.c.filter(i=>!v[i]&&pc(cd[i])==2);
+  for(let a=0;a<e.length;a++)for(let c=a+1;c<e.length;c++)if(cd[e[a]]==cd[e[c]]){
+   const m=cd[e[a]],el=u.c.filter(i=>i!=e[a]&&i!=e[c]&&!v[i]&&cd[i]&m);
+   if(el.length){const[x,y]=ds(m);return{el:el.map(i=>[i,m]),hs:[e[a],e[c]],txt:`数对：${un(u)}里，${nm(e[a])} 和 ${nm(e[c])} 都只能填 ${x} 或 ${y}，这两个数一定被它俩占掉，所以${un(u)}的其他格子不能再填 ${x}、${y}。`}}
+  }
+ }
+ return null;
+}
+function apply(v,cd,s){
+ if(s.el){for(const[i,m]of s.el)cd[i]&=~m;return}
+ v[s.cell]=s.d;cd[s.cell]=0;for(const p of PEERS[s.cell])cd[p]&=~(1<<s.d);
+}
+function logicSolve(v0,lv){const v=v0.slice(),cd=candsOf(v);for(let g=0;g<600;g++){const s=findStep(v,cd,lv);if(!s)break;apply(v,cd,s)}return v.every(Boolean)}
+
+function gen(n,dk){
+ geo(n);const D=DIFFS.find(x=>x.k==dk),min=n==9?D.m9:D.m6;let best;
+ for(let a=0;a<(D.lv>1?6:1);a++){
+  const sol=search(Array(N*N).fill(0),1,true).out,p=sol.slice();let clues=N*N;
+  for(const i of shuf([...Array(N*N).keys()])){
+   if(clues<=min)break;
+   const x=p[i];p[i]=0;
+   const ok=D.lv<3?logicSolve(p,D.lv):search(p.slice(),2,false).cnt==1;
+   if(ok)clues--;else p[i]=x;
+  }
+  best={sol,p};
+  if(!logicSolve(p,D.lv-1))break; // harder levels: prefer puzzles that really need their techniques
+ }
+ return best;
+}
+
+let S=null,H=null,cells=[],pick={n:9,dk:'medium'};
+const board=$('#board'),pad=$('#pad');
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&(s.n==9||s.n==6)&&s.v&&s.v.length==s.n*s.n&&s.sol)return s}catch(e){}return null}
+
+function build(){
+ board.style.setProperty('--n',N);pad.style.setProperty('--n',N);
+ board.innerHTML=BASE.map((b,i)=>`<button class="${b}" data-i="${i}" aria-label="${nm(i)}"></button>`).join('');
+ cells=[...board.children];
+ pad.innerHTML=ds(ALL).map(d=>`<button data-d="${d}"><b>${d}</b><small></small></button>`).join('');
+}
+function render(){
+ const sel=S.sel??-1,sv=sel>=0?S.v[sel]:0,f=new Set(H?H.f:[]),hs=new Set(H?H.s:[]),pe=new Set(sel>=0?PEERS[sel]:[]);
+ cells.forEach((el,i)=>{
+  const v=S.v[i],bad=v&&(PEERS[i].some(p=>S.v[p]==v)||(S.check&&v!=S.sol[i]));
+  let c=BASE[i];
+  if(pe.has(i))c+=' pe';if(hs.has(i))c+=' hs';if(sv&&v==sv)c+=' same';if(i==sel)c+=' sel';
+  c+=S.giv[i]?' g':v?' u':'';if(bad&&!S.giv[i])c+=' bad';if(f.has(i))c+=' hf';
+  el.className=c;
+  el.innerHTML=v?v:S.notes[i]?`<span class="nt">${ds(ALL).map(d=>`<i class="${d==sv?'on':''}">${S.notes[i]>>d&1?d:''}</i>`).join('')}</span>`:'';
+ });
+ const cnt=Array(N+1).fill(0);S.v.forEach(x=>cnt[x]++);
+ [...pad.children].forEach((b,k)=>{const r=N-cnt[k+1];b.lastChild.textContent=r>0?`剩 ${r}`:'';b.classList.toggle('z',r<=0)});
+ pad.classList.toggle('notes',!!S.mode);
+ $('#note').setAttribute('aria-pressed',!!S.mode);
+ $('#info').textContent=`${N}×${N} · ${DIFFS.find(x=>x.k==S.dk).n}`;
+ $('#time').textContent=fmt(S.t);$('#hc').textContent=S.hints;
+ const hp=$('#hint');hp.hidden=!H;
+ if(H){$('#hl').className=H.steps.length>1?'':'one';$('#hl').innerHTML=H.steps.map(t=>`<li>${t}</li>`).join('');$('#ha').textContent=H.act[0]}
+}
+
+const push=()=>{S.hist.push([S.v.slice(),S.notes.slice()]);if(S.hist.length>120)S.hist.shift()};
+function setVal(i,d){S.v[i]=d;S.notes[i]=0;if(d)for(const p of PEERS[i])S.notes[p]&=~(1<<d)}
+function commit(){
+ H=null;
+ if(S.v.every((x,i)=>x==S.sol[i])){S.done=true;S.sel=-1}
+ save();render();if(S.done)showWin();
+}
+const editable=()=>S&&!S.done&&S.sel>=0&&!S.giv[S.sel];
+function input(d){
+ if(!editable())return;const i=S.sel;
+ if(S.mode){if(S.v[i])return;push();S.notes[i]^=1<<d}
+ else{push();setVal(i,S.v[i]==d?0:d)}
+ commit();
+}
+function erase(){if(!editable())return;const i=S.sel;if(!S.v[i]&&!S.notes[i])return;push();S.v[i]=0;S.notes[i]=0;commit()}
+function undo(){if(!S||S.done||!S.hist.length)return;[S.v,S.notes]=S.hist.pop();commit()}
+function autoNotes(){if(!S||S.done)return;push();const cd=candsOf(S.v);S.notes=S.v.map((x,i)=>x?0:cd[i]);commit()}
+
+function placeText(s,v){
+ const i=s.cell,d=s.d;
+ if(s.k=='n'){
+  const hs=PEERS[i].filter(p=>v[p]),seen=[...new Set(hs.map(p=>v[p]))].sort(),miss=ds(ALL).filter(x=>x!=d&&!seen.includes(x));
+  return{hs,txt:`唯一数：看 ${nm(i)}，它所在的行、列、宫里已经出现了 ${seen.join('、')}${miss.length?`；根据上面的推理，${miss.join('、')} 也被排除了`:''}。${N} 个数字里只剩下 ${d}，所以这里填 ${d}。`};
+ }
+ const u=s.u,others=u.c.filter(e=>e!=i&&!v[e]);
+ if(!others.length)return{hs:[],txt:`${un(u)}只剩 ${nm(i)} 一个空格，缺的数字正是 ${d}。`};
+ const hs=[...new Set(others.flatMap(e=>PEERS[e].filter(p=>v[p]==d)))],viaElim=others.some(e=>!PEERS[e].some(p=>v[p]==d));
+ return{hs,txt:`排除法：${un(u)}里还缺数字 ${d}。其余空格所在的行、列或宫里已经有 ${d}（看高亮的 ${d}）${viaElim?'，或已被上面的推理排除':''}，都放不了。所以 ${d} 只能放在 ${nm(i)}。`};
+}
+function hint(){
+ if(!S||S.done)return;
+ const w=S.v.findIndex((x,i)=>x&&x!=S.sol[i]);
+ if(w>=0){
+  const d=S.v[w],cf=PEERS[w].filter(p=>S.v[p]==d);
+  H={f:[w],s:cf,steps:[cf.length?`${nm(w)} 的 ${d} 和${rel(w,cf[0])}里已有的 ${d} 重复了，这一格不能是 ${d}。先把它清掉再继续。`:`${nm(w)} 填的 ${d} 不对。它现在还没和别的格子直接冲突，但沿着这个数推下去迟早会出现矛盾。建议清掉它。`],act:['清除这个数',()=>{push();S.v[w]=0;commit()}]};
+ }else{
+  const v=S.v.slice(),cd=candsOf(v),pre=[];let s=null;
+  for(let k=0;k<15;k++){s=findStep(v,cd,2);if(!s||!s.el)break;pre.push(s);apply(v,cd,s);s=null}
+  if(s){
+   const t=placeText(s,v),i=s.cell,d=s.d,near=new Set(s.k=='n'?[i]:s.u.c);pre.splice(0,pre.length,...pre.filter(p=>p.el.some(([j,m])=>near.has(j)&&(s.k=='n'||m>>d&1))));
+   H={f:[i],s:[...new Set([...pre.flatMap(p=>p.hs),...t.hs])],steps:[...pre.map(p=>p.txt),t.txt],act:[`填入 ${d}`,()=>{push();setVal(i,d);commit()}]};
+  }else{
+   const c0=candsOf(S.v);let i=-1,b=99;for(let j=0;j<N*N;j++)if(!S.v[j]){const c=pc(c0[j]);if(c<b){b=c;i=j}}
+   const d=S.sol[i];
+   H={f:[i],s:[],steps:[`用基础技巧（排除法、唯一数、区块、数对）已经推不下去了，这一步需要更高级的技巧（如 X-Wing、链或试数）。直接告诉你：${nm(i)} 是 ${d}（这一格目前的候选是 ${ds(c0[i]).join('、')}）。`],act:[`填入 ${d}`,()=>{push();setVal(i,d);commit()}]};
+  }
+ }
+ S.hints++;S.sel=H.f[0];save();render();
+}
+
+function newGame(n,dk){
+ const chk=S?!!S.check:false,btn=$('#start');btn.textContent='生成中…';btn.disabled=true;
+ setTimeout(()=>{
+  const g=gen(n,dk);
+  S={n,dk,sol:g.sol,giv:g.p.map(Boolean),v:g.p.slice(),notes:Array(n*n).fill(0),hist:[],t:0,hints:0,done:false,check:chk,mode:false,sel:-1};
+  H=null;build();save();render();closeOv();btn.textContent='开始';btn.disabled=false;
+ },30);
+}
+function segSync(){
+ document.querySelectorAll('#segN button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n==pick.n));
+ document.querySelectorAll('#segD button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dk==pick.dk));
+}
+function openNew(){pick={n:S?S.n:9,dk:S?S.dk:'medium'};segSync();$('#chk').checked=!!(S&&S.check);$('#reset').disabled=!S;$('#shNew').hidden=false;$('#shWin').hidden=true;$('#ov').hidden=false}
+function showWin(){$('#winTxt').textContent=`${N}×${N} · ${DIFFS.find(x=>x.k==S.dk).n} · 用时 ${fmt(S.t)} · 提示 ${S.hints} 次`;$('#shNew').hidden=true;$('#shWin').hidden=false;$('#ov').hidden=false}
+function closeOv(){$('#ov').hidden=true}
+
+board.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b||!S)return;S.sel=+b.dataset.i;render();save()});
+pad.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)input(+b.dataset.d)});
+$('#undo').onclick=undo;$('#erase').onclick=erase;$('#auto').onclick=autoNotes;$('#hintb').onclick=hint;
+$('#note').onclick=()=>{if(!S)return;S.mode=!S.mode;save();render()};
+$('#hx').onclick=()=>{H=null;render()};
+$('#ha').onclick=()=>{if(H)H.act[1]()};
+$('#newb').onclick=openNew;
+$('#segN').onclick=e=>{const b=e.target.closest('button');if(b){pick.n=+b.dataset.n;segSync()}};
+$('#segD').onclick=e=>{const b=e.target.closest('button');if(b){pick.dk=b.dataset.dk;segSync()}};
+$('#chk').onchange=e=>{if(S){S.check=e.target.checked;save();render()}};
+$('#start').onclick=()=>{if(S)S.check=$('#chk').checked;newGame(pick.n,pick.dk)};
+$('#cancel').onclick=()=>{if(S)closeOv()};
+$('#reset').onclick=()=>{if(!S)return;push();S.v=S.v.map((x,i)=>S.giv[i]?x:0);S.notes=S.notes.map(()=>0);S.done=false;S.t=0;closeOv();commit()};
+$('#again').onclick=()=>{pick={n:S.n,dk:S.dk};newGame(S.n,S.dk)};
+$('#change').onclick=openNew;
+
+document.addEventListener('keydown',e=>{
+ if(!S||!$('#ov').hidden)return;const k=e.key;
+ if(/^[1-9]$/.test(k)){if(+k<=N)input(+k)}
+ else if(k=='Backspace'||k=='Delete'||k=='0')erase();
+ else if(k.startsWith('Arrow')){let[r,c]=rc(S.sel<0?0:S.sel);if(S.sel>=0){if(k=='ArrowUp')r=(r+N-1)%N;if(k=='ArrowDown')r=(r+1)%N;if(k=='ArrowLeft')c=(c+N-1)%N;if(k=='ArrowRight')c=(c+1)%N}S.sel=r*N+c;render();e.preventDefault()}
+ else if(k=='n'||k=='N')$('#note').click();
+ else if(k=='z'&&(e.metaKey||e.ctrlKey))undo();
+ else if(k=='h'||k=='H')hint();
+});
+setInterval(()=>{if(S&&!S.done&&!document.hidden&&$('#ov').hidden){S.t++;$('#time').textContent=fmt(S.t);if(S.t%5==0)save()}},1000);
+document.addEventListener('visibilitychange',()=>{if(S)save()});
+window.addEventListener('pagehide',()=>{if(S)save()});
+
+const saved=load();
+if(saved){S=saved;geo(S.n);S.hist=S.hist||[];build();render();if(S.done)showWin()}
+else newGame(9,'medium');
+}
+</script>
+</body>
+</html>
